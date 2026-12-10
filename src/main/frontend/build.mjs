@@ -32,14 +32,18 @@ for (const [source, filename, globalName] of files) {
   }
 }
 
-const notices = [];
+const packagesByLicense = new Map();
 for (const dir of [...packages].sort()) {
   const { name, version } = JSON.parse(await readFile(path.join(dir, "package.json"), "utf8"));
   const licenseFiles = (await readdir(dir)).filter(file => /^(license|licence|notice|copyright)([.-].*)?$/i.test(file)).sort();
   for (const file of licenseFiles) {
     const text = await readFile(path.join(dir, file), "utf8");
-    notices.push(name + " " + version + " (" + file + ")\n" + text.trim());
+    const label = name + " " + version + " (" + file + ")";
+    const license = text.trim();
+    if (!packagesByLicense.has(license)) packagesByLicense.set(license, []);
+    packagesByLicense.get(license).push(label);
   }
 }
+const notices = Array.from(packagesByLicense, ([license, labels]) => labels.join("\n") + "\n\n" + license);
 notices.push((await readFile("prebundled-licenses.txt", "utf8")).trim());
 await writeFile(path.join(output, "javascript-licenses.txt"), notices.join("\n\n") + "\n");
