@@ -134,11 +134,11 @@ http://www.oxygenxml.com/ns/doc/xsl ">
         <link rel="shortcut icon" href="{$css-location}favicon.ico"/>
         <script src="{$css-location}jquery.js"><!-- Comment for compatibility --></script>
         <script src="{$css-location}jquery.scrollTo.js"><!-- Comment for compatibility --></script>
-        <script src="./marked.min.js"><!-- Comment for compatibility --></script>
+        <script src="{$css-location}documentation.min.js"><!-- Comment for compatibility --></script>
         <script>
             $(document).ready(
             function () {
-            jQuery(".markdown").each(function(el){jQuery(this).after(marked.parse(jQuery(this).text())).remove()});
+            WidocoDocumentation.renderMarkdown();
             var list = $('a[name="<xsl:value-of select="$ontology-url"/>"]');
             if (list.size() != 0) {
             var element = list.first();

@@ -20,6 +20,7 @@ import diff.OntologyDifferencesRenderer;
 import java.io.File;
 import java.util.*;
 
+import org.jsoup.nodes.Entities;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -436,7 +437,7 @@ public class Constants {
 		String abstractSection = "<h2>" + langFile.getProperty(LANG_ABSTRACT)
 				+ "</h2><span class=\"markdown\">\n";
 		if (abstractContent != null && !"".equals(abstractContent)) {
-			abstractSection += abstractContent;
+			abstractSection += Entities.escape(abstractContent);
 		} else {
 			abstractSection += langFile.getProperty(LANG_ABSTRACT_PLACEHOLDER);
 		}
@@ -466,7 +467,7 @@ public class Constants {
 			s+= lang.getProperty(LANG_INTRO_PLACEHOLDER);
 		}else{
 			s+= lang.getProperty(LANG_INTRO_TITLE);
-			s+= "<span class=\"markdown\">"+ c.getIntroText() + "</span>\n";
+			s+= "<span class=\"markdown\">"+ Entities.escape(c.getIntroText()) + "</span>\n";
 		}
 
 		return s;
@@ -743,6 +744,11 @@ public class Constants {
 		// note to self: should clean up to avoid doing the same loop twice.
 	}
 
+    private static String documentationScripts(String folder) {
+        return "<script src=\"" + folder + "/jquery.js\"></script>\n"
+                + "<script src=\"" + folder + "/documentation.min.js\"></script>\n";
+    }
+
 	/**
          * Function that creates an index document assuming sections have been created separately
          * @param resourcesFolderName folder with the css and js
@@ -778,38 +784,11 @@ public class Constants {
 
 		// JSON-LD snippet
 		document += getJSONLDSnippet(c);
-		document += "<script src=\"" + resourcesFolderName + "/jquery.js\"></script> \n" + "<script src=\""
-				+ "https://cdn.jsdelivr.net/npm/marked@18.0.1/lib/marked.umd.min.js\"></script> \n"
-				+ "<script type=\"module\">import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11.14.0/+esm';mermaid.initialize({startOnLoad:false});window.mermaid=mermaid;</script> \n"
-				+ "    <script> \n" + "function scrollToHash() {\n"
-				+ "  var h = location.hash;\n"
-				+ "  if (!h || h.length < 2) return;\n"
-				+ "  var id;\n"
-				+ "  try { id = decodeURIComponent(h.slice(1)); } catch (e) { id = h.slice(1); }\n"
-				+ "  var el = document.getElementById(id);\n"
-				+ "  if (el) el.scrollIntoView();\n"
-				+ "}\n"
-				+ "function loadHash() {\n"
-				+ "  jQuery(\".markdown\").each(function(el){jQuery(this).after(marked.parse(jQuery(this).text())).remove()});\n"
-				+ "  if (typeof window.mermaid !== 'undefined') { window.mermaid.run({ querySelector: 'pre code.language-mermaid' }); }\n"
-				+ "  loadTOC();\n"
-				+ "  scrollToHash();\n"
-				+ "  if (document.readyState === 'complete') { setTimeout(scrollToHash, 300); }\n"
-				+ "  else { window.addEventListener('load', function(){ setTimeout(scrollToHash, 300); }); }\n"
-				+ "}\n" + "function loadTOC(){\n" + "	//process toc dynamically\n" + "	  var t='<h2>"
-				+ lang.getProperty(LANG_TABLE_OF_CONTENTS) + "</h2><ul>';i = 1;j=0;\n"
-				+ "	  jQuery(\".list\").each(function(){\n" + "		if(jQuery(this).is('h2')){\n"
-				+ "			if(j>0){\n" + "				t+='</ul>';\n" + "				j=0;\n" + "			}\n"
-				+ "			t+= '<li>'+i+'. <a href=#'+ jQuery(this).attr('id')+'>'+ jQuery(this).ignore(\"span\").text()+'</a></li>';\n"
-				+ "			i++;\n" + "		}\n" + "		if(jQuery(this).is('h3')){\n" + "			if(j==0){\n"
-				+ "				t+='<ul>';\n" + "			}\n" + "			j++;\n"
-				+ "			t+= '<li>'+(i-1)+'.'+j+'. '+'<a href=#'+ jQuery(this).attr('id')+'>'+ jQuery(this).ignore(\"span\").text()+'</a></li>';\n"
-				+ "		}\n" + "	  });\n" + "	  t+='</ul>';\n" + "	  $(\"#toc\").html(t); \n" + "}\n"
-				+ " $.fn.ignore = function(sel){\n" + "        return this.clone().find(sel||\">*\").remove().end();\n"
-				+ " };" + "    $(function(){\n"
+		document += documentationScripts(resourcesFolderName)
+				+ "    <script>\n$(function(){\n"
 				+ "      var loads = [];\n"
 				+ "      function _ls(sel,url){var d=$.Deferred();$(sel).load(url,function(){d.resolve();});return d.promise();}\n";
-		// collect all section loads; call loadHash only after all complete
+		// collect all section loads; render the page only after all complete
 		if (c.isIncludeAbstract()) {
 			if(c.getAbstractPath()!=null && !c.getAbstractPath().isEmpty()){
 				document += "      loads.push(_ls(\"#abstract\",\""+c.getAbstractPath()+"\")); \n";
@@ -861,7 +840,7 @@ public class Constants {
 		if (c.isIncludeCrossReferenceSection())
 			document += "      loads.push(_ls(\"#crossref\",\"sections/crossref-" + c.getCurrentLanguage()
 					+ ".html\")); \n";
-		document += "      $.when.apply($, loads).then(loadHash);\n";
+		document += "      $.when.apply($, loads).then(WidocoDocumentation.finishPage);\n";
 
 		document += "    });\n" + "    </script> \n" + "  </head> \n" + "\n" + "<body>\n";
 
@@ -871,7 +850,7 @@ public class Constants {
 		document += getStatus(c);
 		if (c.isIncludeAbstract())
 			document += "     <div id=\"abstract\"></div>\n";
-		document += "<div id=\"toc\"></div>";
+		document += "<div id=\"toc\"><h2>" + lang.getProperty(LANG_TABLE_OF_CONTENTS) + "</h2></div>";
 		if (c.isIncludeIntroduction()) {
 			document += "     <div id=\"introduction\"></div>\n";
 			document += "	  <div id=\"nstable\"></div>\n"; //ns declaration is part of the intro
@@ -953,38 +932,8 @@ public class Constants {
 		}
 		// JSON-LD snippet
 		document += getJSONLDSnippet(c);
-		document += "<script src=\"" + resourcesFolderName + "/jquery.js\"></script> \n" + "<script src=\""
-				+ "https://cdn.jsdelivr.net/npm/marked@18.0.1/lib/marked.umd.min.js\"></script> \n"
-				+ "<script type=\"module\">import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11.14.0/+esm';mermaid.initialize({startOnLoad:false});window.mermaid=mermaid;</script> \n"
-				+ "    <script> \n" + "function scrollToHash() {\n"
-				+ "  var h = location.hash;\n"
-				+ "  if (!h || h.length < 2) return;\n"
-				+ "  var id;\n"
-				+ "  try { id = decodeURIComponent(h.slice(1)); } catch (e) { id = h.slice(1); }\n"
-				+ "  var el = document.getElementById(id);\n"
-				+ "  if (el) el.scrollIntoView();\n"
-				+ "}\n"
-				+ "function loadHash() {\n"
-				+ "  jQuery(\".markdown\").each(function(el){jQuery(this).after(marked.parse(jQuery(this).text())).remove()});\n"
-				+ "  if (typeof window.mermaid !== 'undefined') { window.mermaid.run({ querySelector: 'pre code.language-mermaid' }); }\n"
-				+ "  loadTOC();\n"
-				+ "  scrollToHash();\n"
-				+ "  if (document.readyState === 'complete') { setTimeout(scrollToHash, 300); }\n"
-				+ "  else { window.addEventListener('load', function(){ setTimeout(scrollToHash, 300); }); }\n"
-				+ "}\n" + "function loadTOC(){\n" + "	//process toc dynamically\n" + "	  var t='<h2>"
-				+ lang.getProperty(LANG_TABLE_OF_CONTENTS) + "</h2><ul>';i = 1;j=0;\n"
-				+ "	  jQuery(\".list\").each(function(){\n" + "		if(jQuery(this).is('h2')){\n"
-				+ "			if(j>0){\n" + "				t+='</ul>';\n" + "				j=0;\n" + "			}\n"
-				+ "			t+= '<li>'+i+'. <a href=#'+ jQuery(this).attr('id')+'>'+ jQuery(this).ignore(\"span\").text()+'</a></li>';\n"
-				+ "			i++;\n" + "		}\n" + "		if(jQuery(this).is('h3')){\n" + "			if(j==0){\n"
-				+ "				t+='<ul>';\n" + "			}\n" + "			j++;\n"
-				+ "			t+= '<li>'+(i-1)+'.'+j+'. '+'<a href=#'+ jQuery(this).attr('id')+'>'+ jQuery(this).ignore(\"span\").text()+'</a></li>';\n"
-				+ "		}\n" + "	  });\n" + "	  t+='</ul>';\n" + "	  $(\"#toc\").html(t); \n" + "}\n"
-                                + "$(function(){\n"
-                                + "    loadHash();\n"
-                                + "});"
-				+ " $.fn.ignore = function(sel){\n" + "        return this.clone().find(sel||\">*\").remove().end();\n"
-				+ " };" + " \n";
+		document += documentationScripts(resourcesFolderName)
+				+ "    <script>$(WidocoDocumentation.finishPage);\n";
 		document += "   </script> \n" + "  </head> \n" + "\n" + "<body>\n";
 		// here starts the actual document content
 		document += "<div class=\"container\">\n";
@@ -992,7 +941,7 @@ public class Constants {
 		document += getStatus(c);
 		if (c.isIncludeAbstract())
 			document += "     <div id=\"abstract\">"+abs+"</div>\n";
-		document += "<div id=\"toc\"></div>";
+		document += "<div id=\"toc\"><h2>" + lang.getProperty(LANG_TABLE_OF_CONTENTS) + "</h2></div>";
 		if (c.isIncludeIntroduction())
 			document += " \n\n<!--INTRODUCTION SECTION-->\n    <div id=\"introduction\">"+intro+"</div>\n";
 		// else document += "<div id=\"namespacedeclaration\"></div>\n";
@@ -1176,7 +1125,7 @@ public class Constants {
 		//add description body from ontology or default
 		descriptionString.append("<span class=\"markdown\">");
 		if (ontologyDescription != null && !ontologyDescription.isEmpty()){
-			descriptionString.append(ontologyDescription);
+			descriptionString.append(Entities.escape(ontologyDescription));
 		}else{
 			descriptionString.append(lang.getProperty(LANG_DESCRIPTION_PLACEHOLDER)).append("\n");
 		}

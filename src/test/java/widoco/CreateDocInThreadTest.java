@@ -23,7 +23,12 @@
 package widoco;
 
 import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Properties;
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
+import org.jsoup.nodes.Element;
 import org.junit.After;
 import org.junit.AfterClass;
 import org.junit.Before;
@@ -43,6 +48,26 @@ public class CreateDocInThreadTest {
         //set up where the files will be written. Otherwise, an error will be produced
         c.setDocumentationURI(docUri);
         c.setOverwriteAll(true);
+    }
+
+    @org.junit.Test
+    public void generatedIndexesIncludeLocalRenderingScripts() throws Exception {
+        c.setFromFile(true);
+        c.setOntologyPath("test/observation.owl");
+        WidocoUtils.loadModelToDocument(c);
+        Path output = Path.of(c.getDocumentationURI());
+        Path page = c.getMainOntology().isHashOntology() ? output : output.resolve("doc");
+        for (boolean unified : new boolean[] {false, true}) {
+            c.setIncludeAllSectionsInOneDocument(unified);
+            CreateResources.generateDocumentation(output.toString(), c, c.getTmpFile());
+            Document index = Jsoup.parse(Files.readString(page.resolve("index-en.html")));
+            assertFalse(index.select("script[src=resources/documentation.min.js]").isEmpty());
+            for (Element script : index.select("script[src]")) {
+                String src = script.attr("src");
+                assertTrue("Missing local script: " + src, Files.isRegularFile(page.resolve(src)));
+            }
+            assertTrue("Missing Mermaid renderer", Files.isRegularFile(page.resolve("resources/mermaid.min.js")));
+        }
     }
     
     @BeforeClass

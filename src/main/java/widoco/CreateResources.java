@@ -484,9 +484,9 @@ public class CreateResources {
 			// do all provenance related stuff here
 		}
 		resources.mkdir();
-		// copy jquery
-		WidocoUtils.copyLocalResource("/lode/jquery.js",
-				new File(resources.getAbsolutePath() + File.separator + "jquery.js"));
+		for (String script : new String[]{"jquery.js", "documentation.min.js", "mermaid.min.js", "javascript-licenses.txt"}) {
+			WidocoUtils.copyLocalResource("/lode/" + script, new File(resources, script));
+		}
 		// icon
 		WidocoUtils.copyLocalResource("/widoco/images/rdf.icon",
 				new File(resources.getAbsolutePath() + File.separator + "rdf.icon"));
