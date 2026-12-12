@@ -196,10 +196,8 @@ public class OOPSevaluation {
                              logger.error("Error while extracting some of the properties for the pitfall: "+code);
                         }
 
-                        evaluationOutput = evaluationOutput + "<div class=\"panel panel-default\">\n";
-                        evaluationOutput = evaluationOutput + "<div class=\"panel-heading\">\n";
-                        evaluationOutput = evaluationOutput + "<h4 class=\"panel-title\">\n";
-                        evaluationOutput = evaluationOutput + "<a data-toggle=\"collapse\" href=\"#collapse" + i + "\">\n";
+                        evaluationOutput += "<details class=\"panel panel-default\" id=\"collapse" + i + "\">\n";
+                        evaluationOutput += "<summary class=\"panel-heading panel-title\">\n";
                         evaluationOutput = evaluationOutput + code + ". " + title;
 
                         // frequency and important level
@@ -233,11 +231,7 @@ public class OOPSevaluation {
                         // end stuff at right
                         evaluationOutput = evaluationOutput + "</span>";
 
-                        evaluationOutput = evaluationOutput + "</a>\n";
-                        evaluationOutput = evaluationOutput + "</h4>\n";
-                        evaluationOutput = evaluationOutput + "</div>\n";
-                        evaluationOutput = evaluationOutput + "<div id=\"collapse" + i
-                                        + "\" class=\"panel-collapse collapse\">\n";
+                        evaluationOutput += "</summary>\n";
                         evaluationOutput = evaluationOutput + "<div class=\"panel-body\">\n";
                         // descripcion
                         evaluationOutput = evaluationOutput + "<p>" + description + "</p>";
@@ -414,9 +408,7 @@ public class OOPSevaluation {
                             }
                     }
 
-                    evaluationOutput = evaluationOutput + "</div>\n";
-                    evaluationOutput = evaluationOutput + "</div>\n";
-                    evaluationOutput = evaluationOutput + "</div>\n";
+                    evaluationOutput += "</div>\n</details>\n";
 
                     i++;
                     }
