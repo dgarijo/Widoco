@@ -405,7 +405,7 @@ http://www.oxygenxml.com/ns/doc/xsl ">
     <xsl:template match="element()|text()[normalize-space() = '']"/>
 
     <xsl:template match="owl:Class|rdfs:Class">
-        <div id="{generate-id()}" class="entity">
+        <div id="{generate-id()}" class="entity{if (f:isDeprecated(.)) then ' deprecated' else ''}">
             <xsl:call-template name="get.entity.name">
                 <xsl:with-param name="toc" select="'classes'" tunnel="yes" as="xs:string"/>
                 <xsl:with-param name="toc.string" select="f:getDescriptionLabel('classtoc')" tunnel="yes"
@@ -423,7 +423,7 @@ http://www.oxygenxml.com/ns/doc/xsl ">
     </xsl:template>
 
     <xsl:template match="owl:NamedIndividual">
-        <div id="{generate-id()}" class="entity">
+        <div id="{generate-id()}" class="entity{if (f:isDeprecated(.)) then ' deprecated' else ''}">
             <xsl:call-template name="get.entity.name">
                 <xsl:with-param name="toc" select="'namedindividuals'" tunnel="yes" as="xs:string"/>
                 <xsl:with-param name="toc.string" select="f:getDescriptionLabel('namedindividualtoc')" tunnel="yes"
@@ -438,7 +438,7 @@ http://www.oxygenxml.com/ns/doc/xsl ">
     </xsl:template>
 
     <xsl:template match="owl:ObjectProperty | owl:DatatypeProperty | owl:AnnotationProperty">
-        <div id="{generate-id()}" class="entity">
+        <div id="{generate-id()}" class="entity{if (f:isDeprecated(.)) then ' deprecated' else ''}">
             <xsl:call-template name="get.entity.name">
                 <xsl:with-param name="toc"
                                 select="if (self::owl:ObjectProperty) then 'objectproperties' else if (self::owl:AnnotationProperty) then 'annotationproperties' else 'dataproperties'"
@@ -501,6 +501,9 @@ http://www.oxygenxml.com/ns/doc/xsl ">
 
     <xsl:template match="element()" mode="toc">
         <li>
+                <xsl:if test="f:isDeprecated(.)">
+                    <xsl:attribute name="class" select="'deprecated'"/>
+                </xsl:if>
             <a href="#{generate-id()}" title="{@*:about|@*:ID}">
                 <xsl:choose>
                     <!--<xsl:when test="exists(rdfs:label|skos:prefLabel|obo:IAO_0000118)">
@@ -2303,6 +2306,11 @@ http://www.oxygenxml.com/ns/doc/xsl ">
             </dl>
         </xsl:if>
     </xsl:template>
+
+    <xsl:function name="f:isDeprecated" as="xs:boolean">
+        <xsl:param name="entity" as="element()"/>
+        <xsl:sequence select="exists($entity/owl:deprecated[lower-case(normalize-space(.)) = ('true', '1')])"/>
+    </xsl:function>
 
     <xsl:template name="get.deprecated">
         <xsl:if test="exists(owl:deprecated)">
