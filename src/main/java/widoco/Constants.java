@@ -1215,12 +1215,12 @@ public class Constants {
 			provURI = "..\\index-" + c.getCurrentLanguage() + ".html";
 		}
 		String provrdf = "@prefix prov: <http://www.w3.org/ns/prov#> .\n"
-				+ "@prefix dc: <http://purl.org/dc/terms/> .\n"
+				+ "@prefix dct: <http://purl.org/dc/terms/> .\n"
                                 + "@prefix foaf: <http://xmlns.com/foaf/0.1/> .\n"
                                 + "@prefix : <> .\n";
 		provrdf += "<" + provURI + "> a prov:Entity;\n";
 		if (c.getMainOntology().getTitle() != null && !"".equals(c.getMainOntology().getTitle())) {
-			provrdf += "\t dc:title \"" + c.getMainOntology().getTitle() + "\";\n";
+			provrdf += "\t dct:title \"" + c.getMainOntology().getTitle() + "\";\n";
 		}
 		String agents = "";
 		int i = 0;
@@ -1232,7 +1232,7 @@ public class Constants {
 				Agent currCreator = creators.next();
 				if (currCreator.getURL() != null && !"".equals(currCreator.getURL())) {
 					provrdf += "\t prov:wasAttributedTo <" + currCreator.getURL() + ">;\n";
-					provrdf += "\t dc:creator <" + currCreator.getURL() + ">;\n";
+					provrdf += "\t dct:creator <" + currCreator.getURL() + ">;\n";
 				} else {
 					provrdf += "\t prov:wasAttributedTo :agent" + i + ";\n";// [ a prov:Agent; foaf:name
 																			// \""+currCreator.getName()+"\".];\n";
@@ -1247,7 +1247,7 @@ public class Constants {
 				Agent currContrib = contrib.next();
 				if (currContrib.getURL() != null && !"".equals(currContrib.getURL())) {
 					provrdf += "\t prov:wasAttributedTo <" + currContrib.getURL() + ">;\n";
-					provrdf += "\t dc:contributor <" + currContrib.getURL() + ">;\n";
+					provrdf += "\t dct:contributor <" + currContrib.getURL() + ">;\n";
 				} else {
 					provrdf += "\t prov:wasAttributedTo :agent" + i + ";\n";// [ a prov:Agent; foaf:name
 																			// \""+currContrib.getName()+"\".];\n";
@@ -1290,21 +1290,10 @@ public class Constants {
 				+ "    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n"
 				+ "    <meta name=\"description\" content=\"Evaluation of the ontology with the OOPS tool.\">\n"
 				+ "    <meta name=\"Languaje\" content=\"English\">\n" + "    \n"
-				+ "    <script src=\"evaluation/jquery-1.11.0.js\"></script>\n"
-				+ "    <script src=\"evaluation/bootstrap.min.js\"></script>\n"
-				+ "    <link rel=\"stylesheet\" href=\"evaluation/style.css\" type=\"text/css\" media=\"print, projection, screen\" />\n"
-				+ "    <script type=\"text/javascript\" src=\"evaluation/jquery.tablesorter.min.js\"></script>\n"
-				+ "    <script type=\"text/javascript\" id=\"js\">\n" + "	    $(document).ready(function() \n"
-				+ "		    { \n" + "		    	$(\"#tablesorter-demo\").tablesorter(); \n"
-				+ "		    	$('.collapse').collapse({ \n" + "		    	toggle: false\n"
-				+ "		    	});\n" + "		    } \n" + "	    ); \n" + "    </script>\n" + "\n"
-				+ "    <link href=\"evaluation/bootstrap.css\" rel=\"stylesheet\">\n"
+				+ "    <link href=\"evaluation/css/bootstrap.css\" rel=\"stylesheet\">\n"
 				+ "    <style type=\"text/css\">\n" + "      body {\n" +
 				// " padding-top: 60px;\n" +
 				"        padding-bottom: 40px;\n" + "      }\n" + "    </style>\n"
-				+ "    <link href=\"evaluation/bootstrap-responsive.css\" rel=\"stylesheet\">\n" + "    \n"
-				+ "    <!-- HTML5 shim, for IE6-8 support of HTML5 elements -->\n" + "    <!--[if lt IE 9]>\n"
-				+ "      <script src=\"/dist/js/html5shiv.js\"></script>\n" + "    <![endif]-->\n" + "\n"
 				+ "  </head>\n" + "<div class=\"container\">\n" + "<h1> <a href=\"" + c.getOntologyURI()
 				+ "\" target=\"_blank\">" + c.getMainOntology().getTitle() + "</a></h1>\n" + "<br>\n"
 				+ "<dl class=\"dl-horizontal\">\n" + "<dt>Title</dt>\n" + "<dd><a href=\"" + c.getOntologyURI()
