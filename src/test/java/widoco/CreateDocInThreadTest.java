@@ -55,10 +55,12 @@ public class CreateDocInThreadTest {
         c.setFromFile(true);
         c.setOntologyPath("test/observation.owl");
         WidocoUtils.loadModelToDocument(c);
-        Path output = Path.of(c.getDocumentationURI());
-        Path page = c.getMainOntology().isHashOntology() ? output : output.resolve("doc");
         for (boolean unified : new boolean[] {false, true}) {
+            Path output = Path.of(docUri, unified ? "unified" : "split");
+            Path page = c.getMainOntology().isHashOntology() ? output : output.resolve("doc");
+            Path mermaid = page.resolve("resources/mermaid.min.js");
             c.setIncludeAllSectionsInOneDocument(unified);
+            c.setAbstractSection("A **Markdown** description mentioning Mermaid.");
             CreateResources.generateDocumentation(output.toString(), c, c.getTmpFile());
             Document index = Jsoup.parse(Files.readString(page.resolve("index-en.html")));
             assertFalse(index.select("script[src=resources/documentation.min.js]").isEmpty());
@@ -66,7 +68,20 @@ public class CreateDocInThreadTest {
                 String src = script.attr("src");
                 assertTrue("Missing local script: " + src, Files.isRegularFile(page.resolve(src)));
             }
-            assertTrue("Missing Mermaid renderer", Files.isRegularFile(page.resolve("resources/mermaid.min.js")));
+            assertFalse(Files.exists(mermaid));
+
+            String fence = unified ? "~~~" : "```";
+            c.setAbstractSection(fence + " mermaid\nflowchart LR\nA --> B\n" + fence);
+            CreateResources.generateDocumentation(output.toString(), c, c.getTmpFile());
+            assertTrue(Files.isRegularFile(mermaid));
+
+            c.setAbstractSection("Plain text");
+            c.setCurrentLanguage("fr");
+            CreateResources.generateDocumentation(output.toString(), c, c.getTmpFile());
+            assertTrue("English still needs the shared renderer", Files.isRegularFile(mermaid));
+            c.setCurrentLanguage("en");
+            CreateResources.generateDocumentation(output.toString(), c, c.getTmpFile());
+            assertFalse("The last diagram was removed", Files.exists(mermaid));
         }
     }
     

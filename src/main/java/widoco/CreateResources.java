@@ -22,13 +22,20 @@ import java.io.BufferedWriter;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStreamWriter;
+import java.io.UncheckedIOException;
 import java.io.Writer;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Properties;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
 import javax.swing.JOptionPane;
 import lode.LODEGeneration;
+import org.apache.commons.io.IOUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.semanticweb.owlapi.formats.NTriplesDocumentFormat;
@@ -49,6 +56,7 @@ import widoco.entities.Ontology;
 public class CreateResources {
 
 	private static final Logger logger = LoggerFactory.getLogger(CreateResources.class);
+	private static final Pattern MERMAID = Pattern.compile("(?:(?:```|~~~)\\h*|language-)mermaid(?![\\w-])");
 
 	public static void generateDocumentation(String outFolder, Configuration c, File lodeResources) throws Exception {
 		String lodeContent;
@@ -140,6 +148,45 @@ public class CreateResources {
                         createIndexDocument(folderOut, c, lode, languageFile);
                     }
 		}
+		updateMermaid(Path.of(folderOut), c);
+	}
+
+	private static void updateMermaid(Path output, Configuration c) throws IOException {
+		Path script = output.resolve("resources/mermaid.min.js");
+		// Split pages can load custom sections that are only available at deployment time.
+		boolean externalSections = !c.isIncludeAllSectionsInOneDocument() &&
+				Stream.of(c.getAbstractPath(), c.getIntroductionPath(), c.getOverviewPath(),
+						c.getDescriptionPath(), c.getReferencesPath()).anyMatch(path -> path != null && !path.isBlank());
+		// All languages and retained sections share one renderer.
+		if (externalSections || containsMermaid(output, "index-*.html")
+				|| containsMermaid(output.resolve("sections"), "*.html")) {
+			WidocoUtils.copyLocalResource("/lode/mermaid.min.js", script.toFile());
+		} else if (c.isIncludeIndex() && Files.isRegularFile(script)) {
+			// A partial update may still depend on custom sections in the previous index.
+			// Only remove our own copy of the renderer on a full regeneration.
+			try (InputStream local = Files.newInputStream(script);
+					InputStream bundled = CreateResources.class.getResourceAsStream("/lode/mermaid.min.js")) {
+				if (!IOUtils.contentEquals(local, bundled)) return;
+			}
+			Files.deleteIfExists(script);
+		}
+	}
+
+	private static boolean containsMermaid(Path directory, String glob) {
+		if (!Files.isDirectory(directory)) return false;
+		try (var pages = Files.newDirectoryStream(directory, glob)) {
+			for (Path page : pages) {
+				if (!Files.isRegularFile(page)) continue;
+				try (Stream<String> lines = Files.lines(page)) {
+					if (lines.anyMatch(MERMAID.asPredicate())) return true;
+				}
+			}
+		} catch (IOException | UncheckedIOException e) {
+			// Retained sections may use a different encoding. Keep the renderer if in doubt.
+			logger.warn("Could not check {} for Mermaid diagrams", directory, e);
+			return true;
+		}
+		return false;
 	}
 
 	/**
@@ -173,6 +220,8 @@ public class CreateResources {
 		createDescriptionSection(folderOut + File.separator + "sections", c, l);
 		createReferencesSection(folderOut + File.separator + "sections", c, l);
 		createIndexDocument(folderOut, c, null, l);
+		// Skeletons are intended for editing after generation.
+		WidocoUtils.copyLocalResource("/lode/mermaid.min.js", new File(folderOut, "resources/mermaid.min.js"));
 	}
 
 	/**
@@ -484,7 +533,7 @@ public class CreateResources {
 			// do all provenance related stuff here
 		}
 		resources.mkdir();
-		for (String script : new String[]{"jquery.js", "documentation.min.js", "mermaid.min.js", "javascript-licenses.txt"}) {
+		for (String script : new String[]{"jquery.js", "documentation.min.js", "javascript-licenses.txt"}) {
 			WidocoUtils.copyLocalResource("/lode/" + script, new File(resources, script));
 		}
 		// icon
