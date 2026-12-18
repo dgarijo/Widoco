@@ -26,6 +26,20 @@ h1 {
     padding: 5px;    
 }
 
+.entity.deprecated {
+    border-color: var(--deprecated-border);
+    background-color: var(--bg-deprecated);
+}
+
+.entity.deprecated h3 {
+    border-bottom-color: var(--deprecated-border);
+}
+
+.hlist li.deprecated a {
+    text-decoration: line-through;
+    color: var(--deprecated-border);
+}
+
 .type-c {
     cursor:help;
     color:orange;
