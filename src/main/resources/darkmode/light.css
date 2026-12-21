@@ -20,5 +20,7 @@
   --type-ap: maroon;
   --type-op: navy;
   --type-dp: green;
+  --deprecated-border: #B00020;
+  --bg-deprecated: #FFF0F0;
   --type-ni: brown;
 }
